@@ -46,7 +46,7 @@ class CrawlManager:
 
     # ------------------------------------------------------------ public
     def llm_ready(self) -> bool:
-        return bool(self.settings.anthropic_api_key) or self.client_factory is not crawler.make_client
+        return bool(self.settings.llm_configured) or self.client_factory is not crawler.make_client
 
     def active(self) -> list[int]:
         with self._lock:

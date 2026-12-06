@@ -114,7 +114,7 @@ def test_api_requires_token_and_built_page(tmp_path, monkeypatch):
     from app.config import Settings
     from app.main import create_app
     from app.store import Store
-    settings = Settings(data_dir=tmp_path, edit_token="s3cret", anthropic_api_key="k",
+    settings = Settings(data_dir=tmp_path, edit_token="s3cret", openrouter_api_key="k",
                         literature_enabled=False, devices_enabled=False, compat_enabled=False)
     store = Store(settings.db_path)
     ds, _ = store.upsert_dataset({"title": "X", "url": "https://x.org", "access_type": "open"})
@@ -154,26 +154,13 @@ def test_stream_reports_deltas():
     from app.crawler import _stream
     seen = []
 
-    class S:
-        def __init__(self, **kw):
-            self.kw = kw
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def __iter__(self):
-            yield NS(type="content_block_delta", delta=NS(type="thinking_delta", thinking="hmm"))
-            yield NS(type="content_block_delta", delta=NS(type="text_delta", text="ok"))
-            yield NS(type="message_stop")
-
-        def get_final_message(self):
+    class C:
+        def create_streaming(self, on_delta, **kw):
+            on_delta("thinking", "hmm")
+            on_delta("text", "ok")
             return "final"
 
-    client = NS(beta=NS(messages=NS(stream=lambda **kw: S(**kw))))
-    out = _stream(client, Settings(), lambda k, t: seen.append((k, t)), messages=[])
+    out = _stream(C(), Settings(), lambda k, t: seen.append((k, t)), messages=[])
     assert out == "final" and seen == [("thinking", "hmm"), ("text", "ok")]
 
 

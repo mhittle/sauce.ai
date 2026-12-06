@@ -265,7 +265,7 @@ function renderSearch(data) {
 
 async function startQueryCrawl(q, force) {
   if (!state.llm) {
-    showCrawlPanel(`<span class="muted">Live crawling is off (no ANTHROPIC_API_KEY on the server). Showing the indexed catalog only.</span>`);
+    showCrawlPanel(`<span class="muted">Live crawling is off (no OPENROUTER_API_KEY on the server). Showing the indexed catalog only.</span>`);
     return;
   }
   try {
@@ -734,7 +734,7 @@ async function loadDevice(k) {
   } else if (doc.status === "failed") {
     rev.append(el("p", { class: "muted" }, `Couldn't read the summary PDF (${doc.error || "error"}). Open it directly with the link above.`));
   } else if (!d.llm_available) {
-    rev.append(el("p", { class: "muted" }, "Structured reviews need ANTHROPIC_API_KEY on the server. The summary PDF is linked above."));
+    rev.append(el("p", { class: "muted" }, "Structured reviews need OPENROUTER_API_KEY on the server. The summary PDF is linked above."));
   } else {
     rev.append(el("p", { class: "muted" }, doc.error || "No structured review yet."));
   }
@@ -953,7 +953,7 @@ async function refreshStats() {
       (s.active_crawls.length ? ` · ${s.active_crawls.length} crawl running` : "");
     if (s.storage && s.storage.persistent === false)
       banner(`Storage is NOT persistent: the catalog at ${s.storage.data_dir} is on the container's disk and will be erased on the next deploy. Attach a Railway volume to this service.`);
-    else banner(s.llm_configured ? "" : "Crawling is disabled: set ANTHROPIC_API_KEY on the server. Search still works over the indexed catalog.");
+    else banner(s.llm_configured ? "" : "Crawling is disabled: set OPENROUTER_API_KEY on the server. Search still works over the indexed catalog.");
   } catch (e) { banner(`API unreachable: ${e.message}`); }
 }
 
