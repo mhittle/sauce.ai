@@ -289,7 +289,7 @@ class CoScientist:
 
     def start(self, ds_id: str) -> int:
         if self.explorer.client_factory is None:
-            raise SourceError("Co-Scientist needs ANTHROPIC_API_KEY")
+            raise SourceError("Co-Scientist needs OPENROUTER_API_KEY")
         ex = self.explorer.get(ds_id)
         if not ex or not ex.get("spec"):
             raise SourceError("build the explore page first")
