@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
+# DeepSeek Flash on OpenRouter.
+DEFAULT_MODEL = "deepseek/deepseek-v4-flash"
 
 
 def _int(name: str, default: int) -> int:
@@ -64,18 +66,18 @@ def on_railway() -> bool:
 class Settings:
     # Storage: one SQLite catalog + a directory of downloaded flat files.
     data_dir: Path = field(default_factory=resolve_data_dir)
-    anthropic_api_key: str | None = os.environ.get("ANTHROPIC_API_KEY")
-    # Model for the crawl agents and the background linkers (many calls).
-    model: str = os.environ.get("DATASETS_MODEL", "claude-sonnet-5-5")
+    # LLM calls go through OpenRouter (OpenAI-compatible; app/llm.py).
+    openrouter_api_key: str | None = os.environ.get("OPENROUTER_API_KEY")
+    openrouter_base_url: str = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    # OpenRouter model id for the crawl agents and the background linkers (many calls).
+    model: str = os.environ.get("DATASETS_MODEL") or DEFAULT_MODEL
     # Model for the planner (one call per crawl). Falls back to DATASETS_MODEL
-    # when that is set and this isn't, so one variable still sets everything.
+    # when unset, so one variable sets everything.
     planner_model: str = (os.environ.get("DATASETS_PLANNER_MODEL")
-                          or os.environ.get("DATASETS_MODEL") or "claude-opus-5-5")
+                          or os.environ.get("DATASETS_MODEL") or DEFAULT_MODEL)
     # Effort for the planner (one call per crawl) vs the crawl workers (many).
     planner_effort: str = os.environ.get("DATASETS_PLANNER_EFFORT", "high")
     worker_effort: str = os.environ.get("DATASETS_WORKER_EFFORT", "medium")
-    # Server-side refusal fallback ("default" = Anthropic-routed; "off" disables).
-    fallbacks: str = os.environ.get("DATASETS_FALLBACKS", "default")
     # Crawl sizing.
     query_crawl_minutes: int = _int("DATASETS_QUERY_CRAWL_MINUTES", 10)
     broad_crawl_minutes: int = _int("DATASETS_BROAD_CRAWL_MINUTES", 60)
@@ -130,6 +132,10 @@ class Settings:
     # id changes when FDA republishes — override here if the default 404s.
     fda_ai_list_url: str = os.environ.get(
         "DATASETS_FDA_AI_LIST_URL", "https://www.fda.gov/media/178540/download?attachment")
+
+    @property
+    def llm_configured(self) -> bool:
+        return bool(self.openrouter_api_key)
 
     @property
     def db_path(self) -> Path:

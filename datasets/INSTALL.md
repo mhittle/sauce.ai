@@ -16,7 +16,7 @@ cd datasets
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest tests -q                 # expect all green, no key needed
-export ANTHROPIC_API_KEY=sk-ant-...       # omit to run search-only
+export OPENROUTER_API_KEY=sk-or-...       # omit to run search-only
 uvicorn app.main:app --reload             # http://localhost:8000
 ```
 
@@ -24,7 +24,7 @@ Or with Docker:
 
 ```bash
 docker build -t pahl-datasets datasets
-docker run -p 8000:8000 -v "$PWD/datasets/data:/data" -e ANTHROPIC_API_KEY pahl-datasets
+docker run -p 8000:8000 -v "$PWD/datasets/data:/data" -e OPENROUTER_API_KEY pahl-datasets
 ```
 
 ---
@@ -44,7 +44,8 @@ docker run -p 8000:8000 -v "$PWD/datasets/data:/data" -e ANTHROPIC_API_KEY pahl-
 
    | Variable | Value |
    |---|---|
-   | `ANTHROPIC_API_KEY` | your key (console.anthropic.com → API keys) |
+   | `OPENROUTER_API_KEY` | your key (openrouter.ai → Keys) |
+   | `DATASETS_MODEL` | optional OpenRouter model id; default `deepseek/deepseek-v4-flash` (DeepSeek Flash) |
    | `DATASETS_DATA_DIR` | leave **unset** — the app uses the attached volume (`RAILWAY_VOLUME_MOUNT_PATH`); a value outside the volume is ignored |
    | `DATASETS_MAX_CONCURRENT_CRAWLS` | `1` to start (cost control) |
    | `OPENALEX_API_KEY` | optional, free from openalex.org — improves paper linking |

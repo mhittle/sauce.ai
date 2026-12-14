@@ -183,7 +183,7 @@ function sidePanel(d) {
       if (o) o.textContent = r.reply || "Updated.";
     } catch (e) { banner(e.message); go.disabled = false; go.textContent = "Apply"; }
   };
-  if (!d.llm) { ta.disabled = true; go.disabled = true; out.textContent = "Editing needs ANTHROPIC_API_KEY on the server."; }
+  if (!d.llm) { ta.disabled = true; go.disabled = true; out.textContent = "Editing needs OPENROUTER_API_KEY on the server."; }
   p.append(ta, go, out);
   side.append(p);
 

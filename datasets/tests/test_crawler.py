@@ -55,9 +55,9 @@ def test_agent_records_dataset_and_returns_tool_results(tmp_path, monkeypatch):
     followup = next(c for c in client.calls if len(c["messages"]) == 3)
     results = [b for b in followup["messages"][2]["content"] if b.get("type") == "tool_result"]
     assert [r["is_error"] for r in results] == [False, True]
-    # Defaults: adaptive thinking, fallbacks on.
+    # Defaults: adaptive thinking, the configured model.
     assert followup["thinking"] == {"type": "adaptive"}
-    assert followup["fallbacks"] == "default" and followup["betas"] == [crawler.FALLBACK_BETA]
+    assert followup["model"] == "deepseek/deepseek-v4-flash"
 
 
 def test_agent_stops_at_deadline_and_on_cancel(tmp_path, monkeypatch):
@@ -79,11 +79,11 @@ def test_pause_turn_resumes_and_refusal_stops(tmp_path):
     assert "declined" in ctx.store.get_crawl(ctx.crawl_id)["log"][-1]["msg"]
 
 
-def test_fallbacks_off(tmp_path):
-    ctx, _ = ctx_for(tmp_path, fallbacks="off")
+def test_model_override(tmp_path):
+    ctx, _ = ctx_for(tmp_path, model="openai/gpt-5")
     client = FakeClient(PLAN)
     crawler.run_agent(client, ctx, "task", "a1")
-    assert "fallbacks" not in client.calls[0] and "betas" not in client.calls[0]
+    assert client.calls[0]["model"] == "openai/gpt-5"
 
 
 def test_manager_runs_broad_crawl_in_510k_order(tmp_path, monkeypatch):
@@ -125,7 +125,7 @@ def test_planner_model_falls_back_to_datasets_model(monkeypatch):
         assert s.model == s.planner_model == "only-model"
         monkeypatch.delenv("DATASETS_MODEL")
         s = importlib.reload(config).Settings()
-        assert (s.model, s.planner_model) == ("claude-sonnet-5-5", "claude-opus-5-5")
+        assert s.model == s.planner_model == "deepseek/deepseek-v4-flash"
     finally:
         importlib.reload(config)
 

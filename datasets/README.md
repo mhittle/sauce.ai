@@ -39,11 +39,13 @@ query ─▶ planner (1 structured-output call)
                  ▼  each recorded dataset → background download pool (open access only)
 ```
 
-- Models: `claude-sonnet-5-5` for the crawl agents and background linkers
-  (`DATASETS_MODEL`), `claude-opus-5-5` for the one planner call per crawl
-  (`DATASETS_PLANNER_MODEL`; falls back to `DATASETS_MODEL` when unset).
-  Adaptive thinking, automatic prompt caching, server-side refusal fallback
-  (`fallbacks: "default"`).
+- Models: all LLM calls go through OpenRouter (`OPENROUTER_API_KEY`,
+  `app/llm.py`). Any OpenRouter model id works. Default for the crawl agents
+  and background linkers is DeepSeek Flash, `deepseek/deepseek-v4-flash`
+  (`DATASETS_MODEL`); the one planner call per crawl uses
+  `DATASETS_PLANNER_MODEL`, falling back to `DATASETS_MODEL` when unset.
+  `web_search` (OpenRouter web plugin) and `web_fetch` (direct public GET)
+  run inside the adapter.
 - Planner runs at effort `high`; crawl agents at `medium` (the bulk of spend).
 - Bounded by wall clock: agents check the deadline between turns; each agent
   also has a turn cap (`DATASETS_MAX_TURNS`). Token usage is recorded per crawl
@@ -143,7 +145,7 @@ instead of crawling them dataset by dataset (`POST /api/imports/{source}`, or
 
 Nothing is downloaded (`DATASETS_DOWNLOAD` now defaults to false): each entry
 records the description, license, DOI citation and step-by-step access
-instructions for that source. Claude (`DATASETS_MODEL`, low effort, batches of
+instructions for that source. The LLM (`DATASETS_MODEL`, low effort, batches of
 25) keeps clinically relevant records and assigns canonical conditions and
 modalities, reusing existing condition names; without a key a per-source
 heuristic does it. Imported datasets then go through the literature linker,
@@ -249,7 +251,8 @@ datasets/
 ```
 cd datasets
 pip install -r requirements-dev.txt
-export ANTHROPIC_API_KEY=...            # without it: search works, crawling is off
+export OPENROUTER_API_KEY=...           # without it: search works, crawling is off
+export DATASETS_MODEL=deepseek/deepseek-v4-flash   # optional; any OpenRouter model id
 uvicorn app.main:app --reload           # http://localhost:8000
 python -m pytest tests -q
 ```
@@ -261,7 +264,7 @@ Scheduled crawl (nightly, 1 hour):
 python -m jobs.crawl --query "pneumothorax chest x-ray" --minutes 15   # one-off
 ```
 
-Docker: `docker build -t pahl-datasets . && docker run -p 8000:8000 -v $PWD/data:/data -e ANTHROPIC_API_KEY pahl-datasets`.
+Docker: `docker build -t pahl-datasets . && docker run -p 8000:8000 -v $PWD/data:/data -e OPENROUTER_API_KEY pahl-datasets`.
 All settings are in `.env.example`.
 
 ## API

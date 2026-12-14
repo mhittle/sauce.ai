@@ -250,7 +250,7 @@ full-text searches, so each must be specific to this dataset: no generic phrases
 
 
 def llm_resolve(client, settings: Settings, ds: dict, cands: list[dict]) -> dict:
-    from .crawler import _create  # shared request defaults (thinking, caching, fallbacks)
+    from .crawler import _create  # shared request defaults (thinking, effort)
     lines = [f"{c['id']} | {c['title']} | {c.get('year') or ''} | {c.get('venue') or ''} |"
              f" cited {c.get('cited_by_count', 0)} | doi {c.get('doi') or '-'} | via {c['_why']}"
              for c in cands] or ["(no candidates found)"]

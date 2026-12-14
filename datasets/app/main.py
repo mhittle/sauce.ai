@@ -68,19 +68,19 @@ def create_app(settings: Settings | None = None, store: Store | None = None,
     manager = manager or CrawlManager(store, settings)
     literature = literature or LiteratureWorker(
         store, settings,
-        client_factory=crawler.make_client if settings.anthropic_api_key else None)
+        client_factory=crawler.make_client if settings.llm_configured else None)
     devices = devices or DeviceWorker(
         store, settings,
-        client_factory=crawler.make_client if settings.anthropic_api_key else None)
+        client_factory=crawler.make_client if settings.llm_configured else None)
     compat = CompatWorker(
         store, settings,
-        client_factory=crawler.make_client if settings.anthropic_api_key else None)
+        client_factory=crawler.make_client if settings.llm_configured else None)
     explorer = ExploreManager(
         store, settings,
-        client_factory=crawler.make_client if settings.anthropic_api_key else None)
+        client_factory=crawler.make_client if settings.llm_configured else None)
     importer = ImportRunner(
         store, settings,
-        client_factory=crawler.make_client if settings.anthropic_api_key else None)
+        client_factory=crawler.make_client if settings.llm_configured else None)
     logging.basicConfig(level=logging.INFO)
 
     def storage() -> dict:
@@ -182,7 +182,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None,
     # -------------------------------------------------------- bulk imports
     @app.get("/api/imports")
     def import_status():
-        return {"busy": importer.busy(), "llm": bool(settings.anthropic_api_key),
+        return {"busy": importer.busy(), "llm": bool(settings.llm_configured),
                 "sources": importer.status()}
 
     @app.post("/api/imports/{source}", status_code=202)
@@ -204,7 +204,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None,
                 return {"crawl_id": recent["id"], "reused": True,
                         "status": recent["status"]}
         if not manager.llm_ready():
-            raise HTTPException(503, "ANTHROPIC_API_KEY is not configured")
+            raise HTTPException(503, "OPENROUTER_API_KEY is not configured")
         try:
             cid = manager.start(req.mode, req.query, req.minutes)
         except CrawlBusy as exc:
@@ -351,7 +351,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None,
             probe = ex["source"].get("probe") or {}
             probe.pop("record_labels", None)
         return {**ex, "busy": explorer.busy(ds_id), "availability": explorer.availability(ds),
-                "edit_locked": bool(settings.edit_token), "llm": bool(settings.anthropic_api_key),
+                "edit_locked": bool(settings.edit_token), "llm": bool(settings.llm_configured),
                 "chat_locked": bool(settings.edit_token) and not settings.chat_open,
                 "dataset": {k: ds.get(k) for k in ("id", "title", "source", "url", "access_type",
                                                    "access_instructions", "description")}}

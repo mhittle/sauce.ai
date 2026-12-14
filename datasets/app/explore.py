@@ -620,7 +620,7 @@ class ExploreManager:
         if not ex or not ex.get("spec"):
             raise SourceError("build the explore page first")
         if self.client_factory is None:
-            raise SourceError("editing needs ANTHROPIC_API_KEY")
+            raise SourceError("editing needs OPENROUTER_API_KEY")
         ds = self.store.get_dataset(ds_id)
         probe = (ex.get("source") or {}).get("probe") or {}
         spec = compose_llm(self.client_factory(self.settings), self.settings, ds, probe,
@@ -820,7 +820,7 @@ class ExploreChat:
     def ask(self, ds_id: str, history: list[dict]) -> dict:
         from .crawler import _create, _tool_result
         if self.m.client_factory is None:
-            raise SourceError("chat needs ANTHROPIC_API_KEY")
+            raise SourceError("chat needs OPENROUTER_API_KEY")
         ex = self.m.get(ds_id)
         if not ex or not ex.get("source"):
             raise SourceError("build the explore page first")

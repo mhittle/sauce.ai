@@ -7,8 +7,8 @@ Flow for one crawl session:
    and FDA device-name terms for the 510(k) count) and a handful of search
    *angles* (repository-specific or modality-specific hunts).
 2. **Swarm**: ``swarm_size`` agents run concurrently, each taking one angle.
-   Each agent is a manual tool-use loop with Anthropic's server-side
-   ``web_search`` / ``web_fetch`` plus three client tools we execute:
+   Each agent is a manual tool-use loop with ``web_search`` / ``web_fetch``
+   (run inside app/llm.py) plus three client tools we execute:
    ``record_dataset`` (upsert a dataset card), ``check_catalog`` (what do we
    already have?) and ``probe_url`` (is this link a real flat file?).
 3. **Download**: every recorded open-access dataset's direct file links are
@@ -34,7 +34,6 @@ from .store import ACCESS_TYPES, Store
 
 log = logging.getLogger(__name__)
 
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
 WEB_TOOLS = [
     {"type": "web_search_20260209", "name": "web_search", "max_uses": 5},
     {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 5,
@@ -229,14 +228,15 @@ class CrawlContext:
 
 
 def make_client(settings: Settings):
-    import anthropic
-    return anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    from .llm import OpenRouterClient
+    return OpenRouterClient(settings.openrouter_api_key, settings.openrouter_base_url,
+                            allow_private=settings.allow_private_hosts)
 
 
 def _create(client, settings: Settings, model: str | None = None, **kw):
-    """One Messages API call with our defaults (adaptive thinking, auto
-    prompt-caching, server-side refusal fallback). `model` overrides
-    settings.model (the planner passes settings.planner_model)."""
+    """One Messages-style call with our defaults (adaptive thinking), sent to
+    OpenRouter by app/llm.py. `model` overrides settings.model (the planner
+    passes settings.planner_model)."""
     return client.beta.messages.create(**_params(settings, model, **kw))
 
 
@@ -244,19 +244,10 @@ def _stream(client, settings: Settings, on_delta, model: str | None = None, **kw
     """Like _create, but streamed: `on_delta(kind, text)` gets each thinking
     summary / text fragment as it arrives ("thinking" | "text"). Falls back
     to a plain call for clients without streaming."""
-    stream = getattr(client.beta.messages, "stream", None)
+    stream = getattr(client, "create_streaming", None)
     if stream is None:
         return _create(client, settings, model, **kw)
-    with stream(**_params(settings, model, **kw)) as s:
-        for ev in s:
-            if getattr(ev, "type", "") != "content_block_delta":
-                continue
-            d = ev.delta
-            if d.type == "thinking_delta" and d.thinking:
-                on_delta("thinking", d.thinking)
-            elif d.type == "text_delta" and d.text:
-                on_delta("text", d.text)
-        return s.get_final_message()
+    return stream(on_delta, **_params(settings, model, **kw))
 
 
 def _params(settings: Settings, model: str | None = None, **kw) -> dict:
@@ -264,12 +255,8 @@ def _params(settings: Settings, model: str | None = None, **kw) -> dict:
         "model": model or settings.model,
         "max_tokens": 16000,
         "thinking": {"type": "adaptive"},
-        "cache_control": {"type": "ephemeral"},
         **kw,
     }
-    if settings.fallbacks and settings.fallbacks != "off":
-        params["betas"] = [FALLBACK_BETA]
-        params["fallbacks"] = settings.fallbacks
     return params
 
 
